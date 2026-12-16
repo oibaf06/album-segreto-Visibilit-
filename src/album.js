@@ -1,14 +1,23 @@
 import {createClient} from '@supabase/supabase-js';
-import {startRegistration,startAuthentication,browserSupportsWebAuthn} from '@simplewebauthn/browser';
 import {config} from './album-config.js';
-const db=createClient(config.url,config.key,{auth:{storageKey:'secret-album-v1',persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
+const db=createClient(config.url,config.key,{auth:{storageKey:'secret-album-link-v1',persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
 const $=id=>document.getElementById(id);
-const profiles={fabio:{email:'fabio.secret-album.17@example.com',name:'Fabio'},lei:{email:'lei.secret-album.17@example.com',name:'Principessa 🥰'}};
-let member=null,session=null,photos=[],notices=[],filter='all',currentPhoto=null,loadingGallery=false,previewUrls=[];
+const profiles={fabio:{name:'Fabio'},lei:{name:'Principessa 🥰'}};
+const INVITE_KEY='secret-album.invite.v1',PROFILE_KEY='secret-album.profile.v1';
+let memoryInvite='',memoryProfile='',member=null,session=null,photos=[],notices=[],filter='all',currentPhoto=null,loadingGallery=false,previewUrls=[],switching=false,viewVersion=0;
+function stored(key){try{return localStorage.getItem(key)||''}catch{return ''}}
+function remember(key,value){try{if(value)localStorage.setItem(key,value);else localStorage.removeItem(key)}catch{}}
+function readInvite(){return memoryInvite||stored(INVITE_KEY)}
+function readProfile(){return memoryProfile||stored(PROFILE_KEY)}
+function receiveInvite(){
+ const token=new URLSearchParams(location.hash.slice(1)).get('album');
+ if(token&&/^[A-Za-z0-9_-]{43}$/.test(token)){memoryInvite=token;remember(INVITE_KEY,token);history.replaceState(null,'',location.pathname+location.search)}
+}
+receiveInvite();
 const buckets=db.storage.from('secret-album');
 const date=v=>new Intl.DateTimeFormat('it-IT',{day:'numeric',month:'short',year:'numeric'}).format(new Date(v));
 function status(id,message='',type=''){const el=$(id);el.textContent=message;el.className='status'+(type?' '+type:'');}
-function screen(id){for(const x of ['loading','login','activate','album'])$(x).hidden=x!==id;}
+function screen(id){for(const x of ['loading','locked','login','album'])$(x).hidden=x!==id;}
 function busy(btn,on){btn.disabled=on;btn.setAttribute('aria-busy',String(on));}
 function plain(tag,text,cls=''){const e=document.createElement(tag);e.className=cls;e.textContent=text;return e;}
 function errorMessage(e,fallback='Qualcosa è andato storto. Riprova tra poco.'){return e?.publicMessage||fallback;}
@@ -17,63 +26,50 @@ async function api(action,body={},auth=true){
  const headers={'Content-Type':'application/json','apikey':config.key};
  if(auth){const current=(await db.auth.getSession()).data.session;if(!current)throw visibleError('Accedi di nuovo.');headers.Authorization='Bearer '+current.access_token}
  const r=await fetch(config.url+'/functions/v1/secret-album',{method:'POST',headers,body:JSON.stringify({action,...body}),cache:'no-store'});
- const payload=await r.json().catch(()=>({}));if(!r.ok||payload.error)throw visibleError(payload.error||'Servizio temporaneamente non disponibile.');return payload;
+ const payload=await r.json().catch(()=>({}));if(!r.ok||payload.error){const error=visibleError(payload.error||'Servizio temporaneamente non disponibile.');error.httpStatus=r.status;throw error}return payload;
 }
-async function loadIdentity(){
+async function loadIdentity(expected){
  const result=await db.auth.getSession();session=result.data.session;
- if(!session){member=null;screen('login');return}
+ if(!session)return false;
  const {data,error}=await db.from('secret_album_members').select('*').eq('user_id',session.user.id).maybeSingle();
- if(error||!data){await db.auth.signOut({scope:'local'});member=null;screen('login');status('loginStatus','Questo account non ha accesso all’album.','error');return}
+ if(error||!data?.active_since||data.profile!==expected)return false;
  member=data;
- if(!member.active_since){$('activateName').textContent=member.display_name;screen('activate');return}
- $('greeting').textContent='Ciao, '+member.display_name+' ♡';screen('album');await refreshGallery();
+ $('greeting').textContent='Ciao, '+member.display_name+' ♡';
+ $('switchProfile').textContent='Passa a '+profiles[member.profile==='fabio'?'lei':'fabio'].name;
+ screen('album');await refreshGallery();return true;
 }
-$('loginForm').addEventListener('submit',async e=>{
- e.preventDefault();busy($('loginBtn'),true);status('loginStatus','Accesso in corso…');
- try{
-  const profile=profiles[new FormData(e.target).get('profile')];const password=$('password').value;
-  const r=await db.auth.signInWithPassword({email:profile.email,password});
-  if(r.error)throw visibleError('Password non corretta o profilo non disponibile.');
-  $('password').value='';status('loginStatus');await loadIdentity();
- }catch(e){status('loginStatus',errorMessage(e),'error')}finally{busy($('loginBtn'),false)}
-});
-$('biometricLogin').hidden=!browserSupportsWebAuthn();
-$('biometricLogin').addEventListener('click',async()=>{
- busy($('biometricLogin'),true);status('loginStatus','Sblocca il telefono per accedere…');
- try{
-   const start=await api('passkey_auth_options',{},false);
-   const credential=await startAuthentication({optionsJSON:start.options});
-   const result=await api('passkey_auth_verify',{challengeId:start.challengeId,credential},false);
-   const auth=await db.auth.setSession({access_token:result.access_token,refresh_token:result.refresh_token});
-   if(auth.error)throw auth.error;status('loginStatus');await loadIdentity();
- }catch(e){status('loginStatus',errorMessage(e,'Non è stato possibile usare la passkey. Accedi con la password oppure associa prima il telefono.'),'error')}
- finally{busy($('biometricLogin'),false)}
-});
-$('activateForm').addEventListener('submit',async e=>{
- e.preventDefault();const password=$('newPassword').value;if(password!==$('newPasswordAgain').value){status('activateStatus','Le due password non coincidono.','error');return}
- busy($('activateBtn'),true);status('activateStatus','Salvataggio…');
- try{await api('set_password',{password});e.target.reset();await loadIdentity();if(member?.active_since){$('settingsPanel').hidden=false;status('passkeyStatus','Se vuoi, associa adesso l’impronta o il PIN a questo profilo.');checkPush();}}
- catch(e){status('activateStatus',errorMessage(e),'error')}finally{busy($('activateBtn'),false)}
-});
-async function signOut(keepPush=false){
- try{if(!keepPush&&member?.active_since)await disablePush(false)}catch{}
- await db.auth.signOut({scope:'local'});member=null;session=null;photos=[];notices=[];currentPhoto=null;$('gallery').replaceChildren();$('settingsPanel').hidden=true;$('notificationsPanel').hidden=true;$('uploadPanel').hidden=true;screen('login');
+function resetView(){
+ viewVersion++;loadingGallery=false;member=null;session=null;photos=[];notices=[];currentPhoto=null;filter='all';
+ if($('photoDialog').open)$('photoDialog').close();
+ $('gallery').replaceChildren();$('notificationsList').replaceChildren();$('notificationCount').hidden=true;
+ $('settingsPanel').hidden=true;$('notificationsPanel').hidden=true;$('uploadPanel').hidden=true;
+ cleanupPreviews();$('uploadForm').reset();status('uploadStatus');status('albumStatus');
+ document.querySelectorAll('[data-filter]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.filter==='all')));
 }
-$('activateLogout').onclick=()=>signOut();
-$('logout').onclick=()=>signOut();
-$('changePasswordForm').addEventListener('submit',async e=>{
- e.preventDefault();const btn=e.target.querySelector('button');busy(btn,true);status('passwordStatus','Salvataggio…');
- try{await api('set_password',{password:$('changePassword').value});e.target.reset();status('passwordStatus','Password aggiornata.','ok')}catch(e){status('passwordStatus',errorMessage(e),'error')}finally{busy(btn,false)}
-});
-$('openSettings').onclick=()=>{const p=$('settingsPanel');p.hidden=!p.hidden;$('notificationsPanel').hidden=true;if(!p.hidden){checkPasskeys();checkPush();p.scrollIntoView({behavior:'smooth',block:'start'})}};
+function missingInvite(message){
+ memoryInvite='';remember(INVITE_KEY,'');$('lockedMessage').textContent=message||'Per entrare nell’album, apri il link segreto che hai ricevuto.';screen('locked');
+}
+async function enterProfile(profile,{reuse=false}={}){
+ if(switching||!Object.hasOwn(profiles,profile))return;
+ const invite=readInvite();if(!invite){missingInvite();return}
+ if($('uploadBtn').disabled||$('enablePush').getAttribute('aria-busy')==='true'){status('albumStatus','Aspetta che finisca l’operazione in corso.');return}
+ switching=true;resetView();screen('loading');status('loginStatus');
+ try{
+  if(reuse&&await loadIdentity(profile))return;
+  const result=await api('select_profile',{profile,invite},false);
+  const auth=await db.auth.setSession({access_token:result.access_token,refresh_token:result.refresh_token});
+  if(auth.error)throw auth.error;
+  memoryProfile=profile;remember(PROFILE_KEY,profile);
+  if(!await loadIdentity(profile))throw visibleError('Non è stato possibile aprire questo profilo.');
+ }catch(e){
+  if(e?.httpStatus===403){missingInvite('Il link segreto non è valido. Apri nuovamente quello che hai ricevuto.')}
+  else{screen('login');status('loginStatus',errorMessage(e,'Non riesco ad aprire l’album. Riprova.'),'error')}
+ }finally{switching=false}
+}
+document.querySelectorAll('[data-profile]').forEach(btn=>btn.onclick=()=>enterProfile(btn.dataset.profile));
+$('switchProfile').onclick=()=>{if(member)enterProfile(member.profile==='fabio'?'lei':'fabio')};
+$('openSettings').onclick=()=>{const p=$('settingsPanel');p.hidden=!p.hidden;$('notificationsPanel').hidden=true;if(!p.hidden){checkPush();p.scrollIntoView({behavior:'smooth',block:'start'})}};
 $('openNotifications').onclick=()=>{const p=$('notificationsPanel');p.hidden=!p.hidden;$('settingsPanel').hidden=true;if(!p.hidden){renderNotices();p.scrollIntoView({behavior:'smooth',block:'start'})}};
-async function checkPasskeys(){if(!browserSupportsWebAuthn()){ $('registerPasskey').disabled=true;status('passkeyStatus','Questo browser non supporta l’impronta o il PIN tramite passkey.');return}try{const p=await api('passkey_list');status('passkeyStatus',p.count?p.count+' passkey associate a questo profilo.':'Non hai ancora associato una passkey.');$('revokePasskeys').hidden=!p.count}catch(e){status('passkeyStatus',errorMessage(e),'error')}}
-$('registerPasskey').onclick=async()=>{
- busy($('registerPasskey'),true);status('passkeyStatus','Conferma con l’impronta o il PIN del tuo telefono…');
- try{const start=await api('passkey_reg_options');const credential=await startRegistration({optionsJSON:start.options});await api('passkey_reg_verify',{challengeId:start.challengeId,credential});status('passkeyStatus','Passkey associata a '+member.display_name+'! La prossima volta potrai usarla per accedere.','ok');$('revokePasskeys').hidden=false}
- catch(e){status('passkeyStatus',errorMessage(e,'Registrazione annullata o non supportata dal telefono.'),'error')}finally{busy($('registerPasskey'),false)}
-};
-$('revokePasskeys').onclick=async()=>{if(!confirm('Rimuovere tutte le passkey di questo profilo? Potrai sempre entrare con la password.'))return;try{await api('passkey_revoke_all');status('passkeyStatus','Passkey rimosse.','ok');$('revokePasskeys').hidden=true}catch(e){status('passkeyStatus',errorMessage(e),'error')}};
 function pushSupported(){return 'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window}
 function vapidKey(){const b=config.vapid.replace(/-/g,'+').replace(/_/g,'/');return Uint8Array.from(atob(b+'='.repeat((4-b.length%4)%4)),c=>c.charCodeAt(0))}
 async function getRegistration(create=false){if(!pushSupported())return null;const base=new URL('./',location.href);const existing=await navigator.serviceWorker.getRegistration(base.href);return existing||(create?await navigator.serviceWorker.register(new URL('sw.js',base).href,{scope:base.href}):null)}
@@ -116,15 +112,15 @@ function renderNotices(){
 async function markNotice(id){const r=await db.from('secret_album_notifications').update({read_at:new Date().toISOString()}).eq('id',id).is('read_at',null);if(!r.error){const n=notices.find(x=>x.id===id);if(n)n.read_at=new Date().toISOString();renderNotices();renderGallery()}}
 $('markAll').onclick=async()=>{if(!member)return;const now=new Date().toISOString();const r=await db.from('secret_album_notifications').update({read_at:now}).eq('recipient_id',member.user_id).is('read_at',null);if(!r.error){notices.forEach(n=>{if(!n.read_at)n.read_at=now});renderNotices();renderGallery()}else status('albumStatus','Non è stato possibile aggiornare le notifiche.','error')};
 async function refreshGallery(){
- if(!member?.active_since||loadingGallery)return;loadingGallery=true;status('albumStatus','Carico i ricordi…');
+ if(!member?.active_since||loadingGallery)return;const version=viewVersion;loadingGallery=true;status('albumStatus','Carico i ricordi…');
  try{
    const [p,n]=await Promise.all([
     db.from('secret_album_photos').select('id,uploader_id,object_key,caption,created_at').order('created_at',{ascending:false}).limit(150),
     db.from('secret_album_notifications').select('id,kind,photo_id,created_at,read_at').order('created_at',{ascending:false}).limit(200)
-   ]);if(p.error||n.error)throw p.error||n.error;notices=n.data||[];photos=p.data||[];
-   if(photos.length){const urls=await buckets.createSignedUrls(photos.map(x=>x.object_key),1800);if(urls.error)throw urls.error;const byPath=new Map(urls.data.map(x=>[x.path,x.signedUrl]));photos=photos.map(p=>({...p,url:byPath.get(p.object_key)}))}
+   ]);if(version!==viewVersion)return;if(p.error||n.error)throw p.error||n.error;notices=n.data||[];photos=p.data||[];
+   if(photos.length){const urls=await buckets.createSignedUrls(photos.map(x=>x.object_key),1800);if(version!==viewVersion)return;if(urls.error)throw urls.error;const byPath=new Map(urls.data.map(x=>[x.path,x.signedUrl]));photos=photos.map(p=>({...p,url:byPath.get(p.object_key)}))}
    renderNotices();renderGallery();status('albumStatus');
- }catch(e){status('albumStatus','Non riesco a caricare l’album. Riprova tra poco.','error')}finally{loadingGallery=false}
+ }catch(e){if(version===viewVersion)status('albumStatus','Non riesco a caricare l’album. Riprova tra poco.','error')}finally{if(version===viewVersion)loadingGallery=false}
 }
 function renderGallery(){
  if(!member)return;
@@ -173,5 +169,8 @@ $('uploadForm').addEventListener('submit',async e=>{
 });
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&member?.active_since)refreshGallery()});
 setInterval(()=>{if(!document.hidden&&member?.active_since)refreshGallery()},60000);
-db.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT'){member=null;session=null;photos=[];notices=[];screen('login')}});
-loadIdentity().catch(()=>{screen('login');status('loginStatus','Connessione non disponibile. Riprova.','error')});
+db.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT'&&!switching){resetView();screen(readInvite()?'login':'locked')}});
+const selected=readProfile();
+if(!readInvite())missingInvite();
+else if(Object.hasOwn(profiles,selected))enterProfile(selected,{reuse:true});
+else screen('login');

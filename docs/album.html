@@ -20,7 +20,7 @@ h2{font-size:29px;font-weight:400;color:var(--wine);line-height:1.14} h3{font-si
 input[type=password],input[type=text],textarea{border:1px solid #b6955f99;background:var(--cream);padding:12px;color:var(--ink);width:100%;border-radius:0;min-width:0}textarea{resize:vertical;min-height:68px}
 .btn{display:inline-flex;align-items:center;justify-content:center;text-align:center;gap:8px;min-height:44px;background:var(--wine);color:var(--cream);border:1px solid var(--wine);padding:11px 20px;box-shadow:inset 0 0 0 3px var(--wine),inset 0 0 0 4px #b6955f88;text-decoration:none}
 .btn.secondary{background:transparent;color:var(--wine);box-shadow:none;border:1px solid var(--gold)}.btn.block{display:flex;width:100%;margin-top:12px}.btn.small{font-size:14px;padding:8px 13px}.btn:hover:not(:disabled){filter:brightness(1.13)}
-.profiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:18px 0 12px}.profiles label{display:grid;place-items:center;gap:6px;border:1px solid var(--line);padding:15px 8px;background:#fff8ed88;cursor:pointer;text-align:center}.profiles input{accent-color:var(--wine)}.profiles label:has(input:checked){border:1px solid var(--wine);box-shadow:inset 0 0 0 3px #601e2d12}.avatar{display:grid;place-items:center;width:44px;height:44px;border:1px solid #bb8b7966;border-radius:50%;font-size:21px;color:var(--wine);background:#edd7c0}
+.profiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:18px 0 12px}.profiles .profile-tile{display:grid;place-items:center;gap:6px;border:1px solid var(--line);padding:15px 8px;background:#fff8ed88;cursor:pointer;text-align:center}.profiles .profile-tile:hover,.profiles .profile-tile:focus-visible{border:1px solid var(--wine);box-shadow:inset 0 0 0 3px #601e2d12}.profile-tile{color:var(--ink);font:inherit;min-height:110px}.profile-tile:active{background:#edd7c0}.avatar{display:grid;place-items:center;width:44px;height:44px;border:1px solid #bb8b7966;border-radius:50%;font-size:21px;color:var(--wine);background:#edd7c0}
 .status{margin-top:12px;font-size:14px;color:var(--muted);white-space:pre-wrap}.status.error{color:#8f1b30}.status.ok{color:#456342}.sep{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:13px;margin:17px 0 6px}.sep::before,.sep::after{content:"";height:1px;flex:1;background:var(--line)}
 .toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding:2px 0 14px}.toolbar p{font-size:19px;color:var(--wine);font-style:italic}
 .tools{display:flex;gap:7px;align-items:center;flex-wrap:wrap}.text-btn{padding:9px 5px;border:0;background:transparent;color:var(--wine);font-size:14px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
@@ -41,32 +41,22 @@ dialog{max-width:min(94vw,620px);border:1px solid var(--gold);background:var(--p
 <a class="back" href="./">&larr; Torna al regalo</a>
 <header class="brand"><span class="bow" aria-hidden="true">♡</span><h1>Il nostro album segreto</h1><p>Un posto solo nostro, dove lasciarci piccoli ricordi a sorpresa.</p></header>
 <section id="loading" class="box" aria-live="polite"><p class="muted">Sto aprendo l'album…</p></section>
+<section id="locked" class="box" hidden>
+<h2>Il nostro piccolo segreto ♡</h2><p class="muted" id="lockedMessage">Per entrare nell’album, apri il link segreto che hai ricevuto.</p>
+</section>
 <section id="login" class="box" hidden>
-<h2>Chi sei?</h2><p class="muted">Alla prima visita, scegli il tuo profilo e accedi con la password.</p>
-<form id="loginForm">
+<h2>Chi sei?</h2><p class="muted">Scegli il tuo profilo. Lo ricorderò su questo dispositivo.</p>
 <div class="profiles">
-<label><span class="avatar" aria-hidden="true">F</span><span>Fabio</span><input type="radio" name="profile" value="fabio" checked required></label>
-<label><span class="avatar" aria-hidden="true">♡</span><span>Principessa 🥰</span><input type="radio" name="profile" value="lei" required></label>
+<button class="profile-tile" type="button" data-profile="fabio"><span class="avatar" aria-hidden="true">F</span><span>Fabio</span></button>
+<button class="profile-tile" type="button" data-profile="lei"><span class="avatar" aria-hidden="true">♡</span><span>Principessa 🥰</span></button>
 </div>
-<div class="field"><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required placeholder="La tua password"></div>
-<button class="btn block" type="submit" id="loginBtn">Accedi</button>
-</form>
-<div class="sep">oppure, dopo il primo accesso</div>
-<button class="btn secondary block" id="biometricLogin">Accedi con impronta o PIN</button>
 <p id="loginStatus" class="status" role="status"></p>
 </section>
-<section id="activate" class="box" hidden>
-<h2>Benvenuto/a, <span id="activateName"></span>!</h2><p class="muted">Prima di aprire l’album, scegli una password personale, diversa da quella iniziale. Poi potrai associare anche l’impronta o il PIN.</p>
-<form id="activateForm"><div class="field"><label for="newPassword">Nuova password (almeno 12 caratteri)</label><input type="password" id="newPassword" minlength="12" maxlength="128" autocomplete="new-password" required></div><div class="field"><label for="newPasswordAgain">Ripeti la password</label><input id="newPasswordAgain" type="password" autocomplete="new-password" required></div><button class="btn block" id="activateBtn" type="submit">Salva e apri l’album</button></form>
-<button class="text-btn" id="activateLogout">Cambia profilo</button><p class="status" id="activateStatus" role="status"></p>
-</section>
 <section id="album" hidden>
-<div class="toolbar"><p id="greeting"></p><div class="tools"><button class="btn secondary small" id="openNotifications">Notifiche <span id="notificationCount" class="counter" hidden>0</span></button><button class="text-btn" id="openSettings">Impostazioni</button><button class="text-btn" id="logout">Esci</button></div></div>
+<div class="toolbar"><p id="greeting"></p><div class="tools"><button class="btn secondary small" id="openNotifications">Notifiche <span id="notificationCount" class="counter" hidden>0</span></button><button class="text-btn" id="openSettings">Impostazioni</button><button class="btn secondary small" id="switchProfile">Cambia profilo</button></div></div>
 <section id="notificationsPanel" class="panel" hidden><div class="actions" style="margin-top:0"><h2>Notifiche</h2><button class="text-btn" id="markAll">Segna tutte come lette</button></div><div id="notificationsList"></div></section>
-<section id="settingsPanel" class="panel" hidden><h2>Il tuo profilo</h2>
-<div class="settings-section"><h3>Impronta o PIN del telefono</h3><p class="muted">Associa una passkey al tuo account su questo dispositivo. Il tuo PIN e i dati biometrici restano sul telefono.</p><div class="setting-actions"><button class="btn secondary small" id="registerPasskey">Associa impronta o PIN</button><button class="text-btn" id="revokePasskeys">Rimuovi le passkey del profilo</button></div><p class="status" id="passkeyStatus" role="status"></p></div>
+<section id="settingsPanel" class="panel" hidden><h2>Notifiche del profilo</h2>
 <div class="settings-section"><h3>Notifiche push</h3><p class="muted">Una notifica senza anteprima per ogni nuova foto e un promemoria dopo sette giorni senza caricare ricordi.</p><p id="iosHint" class="muted" hidden>Su iPhone, aggiungi il sito alla schermata Home da Safari prima di attivare le notifiche.</p><div class="setting-actions"><button class="btn secondary small" id="enablePush">Attiva notifiche</button><button class="btn secondary small" id="testPush" hidden>Prova notifica</button><button class="text-btn" id="disablePush" hidden>Disattiva su questo dispositivo</button></div><p id="pushStatus" class="status" role="status"></p></div>
-<div class="settings-section"><h3>Cambia password</h3><form id="changePasswordForm"><div class="field"><label for="changePassword">Nuova password</label><input id="changePassword" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></div><button class="btn secondary small" type="submit">Cambia password</button></form><p id="passwordStatus" class="status" role="status"></p></div>
 </section>
 <section class="actions"><h2>I nostri ricordi</h2><button class="btn" id="openUpload">+ Aggiungi una fotina</button></section>
 <section id="uploadPanel" class="panel" hidden><h2>Lascia una sorpresa</h2><form id="uploadForm"><label for="photosInput" class="muted">Scegli una o più immagini</label><input class="file-input" id="photosInput" type="file" accept="image/*" multiple required><div class="upload-preview" id="uploadPreview"></div><div class="field"><label for="caption">Una didascalia (facoltativa)</label><textarea id="caption" maxlength="200" placeholder="Un pensiero…"></textarea></div><button class="btn" type="submit" id="uploadBtn">Carica nell’album</button><button type="button" class="text-btn" id="cancelUpload">Annulla</button><p id="uploadStatus" role="status" class="status"></p></form></section>
@@ -76,4 +66,4 @@ dialog{max-width:min(94vw,620px);border:1px solid var(--gold);background:var(--p
 <div class="empty" id="empty" hidden><span class="heart">♡</span><h3 id="emptyTitle">Ancora nessuna fotina</h3><p id="emptyText">Il primo piccolo ricordo lo puoi lasciare tu.</p></div>
 </section>
 <dialog id="photoDialog"><button class="close" id="closePhoto" aria-label="Chiudi">×</button><img id="dialogImage" alt="Un ricordo del nostro album"><div class="details"><div><p id="dialogCaption"></p><p id="dialogMeta" class="muted"></p></div><button id="deletePhoto" class="text-btn" hidden>Elimina</button></div></dialog>
-</main><script type="module" src="assets/album.js"></script></body></html>
+</main><script type="module" src="assets/album.js?v=secret-link-1"></script></body></html>
