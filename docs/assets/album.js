@@ -51,7 +51,7 @@ const db=createClient(config.url,config.key,{auth:{storageKey:'secret-album-link
 const $=id=>document.getElementById(id);
 const profiles={fabio:{name:'Fabio'},lei:{name:'Principessa 🥰'}};
 const INVITE_KEY='secret-album.invite.v1',PROFILE_KEY='secret-album.profile.v1';
-let memoryInvite='',memoryProfile='',member=null,session=null,photos=[],notices=[],filter='all',currentPhoto=null,loadingGallery=false,previewUrls=[],switching=false,viewVersion=0;
+let memoryInvite='',memoryProfile='',member=null,session=null,photos=[],notices=[],filter='all',currentPhoto=null,loadingGallery=false,previewUrls=[],pendingFiles=[],switching=false,viewVersion=0;
 function stored(key){try{return localStorage.getItem(key)||''}catch{return ''}}
 function remember(key,value){try{if(value)localStorage.setItem(key,value);else localStorage.removeItem(key)}catch{}}
 function readInvite(){return memoryInvite||stored(INVITE_KEY)}
@@ -91,7 +91,7 @@ function resetView(){
  if($('photoDialog').open)$('photoDialog').close();
  $('gallery').replaceChildren();$('notificationsList').replaceChildren();$('notificationCount').hidden=true;
  $('settingsPanel').hidden=true;$('notificationsPanel').hidden=true;$('uploadPanel').hidden=true;
- cleanupPreviews();$('uploadForm').reset();status('uploadStatus');status('albumStatus');
+ clearSelection();$('uploadForm').reset();status('uploadStatus');status('albumStatus');
  document.querySelectorAll('[data-filter]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.filter==='all')));
 }
 function missingInvite(message){
@@ -192,10 +192,34 @@ $('deletePhoto').onclick=async()=>{const p=currentPhoto;if(!p||p.uploader_id!==m
  const deleted=await db.from('secret_album_photos').delete().eq('id',p.id);if(deleted.error){alert('Impossibile eliminare questa fotina.');return}
  const fileDel=await buckets.remove([p.object_key]);$('photoDialog').close();await refreshGallery();if(fileDel.error)status('albumStatus','Foto rimossa dalla galleria; il file non è ancora stato eliminato dal deposito.','error');
 };
-$('openUpload').onclick=()=>{$('uploadPanel').hidden=false;$('uploadPanel').scrollIntoView({behavior:'smooth',block:'start'})};
+function showUploadPanel(){$('uploadPanel').hidden=false;$('uploadPanel').scrollIntoView({behavior:'smooth',block:'start'})}
+$('openUpload').onclick=showUploadPanel;
+// Keep the native camera launch synchronous with the tap for mobile browsers.
+$('openCamera').onclick=()=>{
+ if(!member||$('uploadBtn').disabled)return;
+ if(pendingFiles.length>=12){showUploadPanel();status('uploadStatus','Puoi caricare al massimo 12 foto alla volta.','error');return}
+ $('cameraInput').value='';
+ $('cameraInput').click();
+};
 function cleanupPreviews(){previewUrls.forEach(URL.revokeObjectURL);previewUrls=[];$('uploadPreview').replaceChildren()}
-$('cancelUpload').onclick=()=>{cleanupPreviews();$('uploadForm').reset();$('uploadPanel').hidden=true;status('uploadStatus')};
-$('photosInput').onchange=()=>{cleanupPreviews();for(const f of [...$('photosInput').files].slice(0,8)){const url=URL.createObjectURL(f);previewUrls.push(url);const img=document.createElement('img');img.src=url;img.alt='Anteprima';$('uploadPreview').append(img)}};
+function clearSelection(){pendingFiles=[];cleanupPreviews();$('cameraInput').value='';$('photosInput').value='';$('selectedPhotos').hidden=true;$('selectedPhotos').textContent=''}
+function renderSelection(){
+ cleanupPreviews();
+ for(const f of pendingFiles.slice(0,12)){const url=URL.createObjectURL(f);previewUrls.push(url);const img=document.createElement('img');img.src=url;img.alt='Anteprima';$('uploadPreview').append(img)}
+ $('selectedPhotos').hidden=!pendingFiles.length;
+ $('selectedPhotos').textContent=pendingFiles.length===1?'1 foto pronta da caricare':pendingFiles.length+' foto pronte da caricare';
+}
+function addSelection(files){
+ if(!member||$('uploadBtn').disabled||!files.length)return;
+ const total=pendingFiles.length+files.length;
+ pendingFiles.push(...files.slice(0,Math.max(0,12-pendingFiles.length)));
+ renderSelection();
+ status('uploadStatus',total>12?'Puoi caricare al massimo 12 foto alla volta.':'',total>12?'error':'');
+ showUploadPanel();
+}
+$('cancelUpload').onclick=()=>{if($('uploadBtn').disabled)return;clearSelection();$('uploadForm').reset();$('uploadPanel').hidden=true;status('uploadStatus')};
+$('photosInput').onchange=()=>{const files=[...$('photosInput').files];$('photosInput').value='';addSelection(files)};
+$('cameraInput').onchange=()=>{const files=[...$('cameraInput').files];$('cameraInput').value='';addSelection(files)};
 async function imageAsJpeg(file){
  if(!file.type.startsWith('image/')||file.size>30*1024*1024)throw visibleError('Scegli una foto valida fino a 30 MB.');
  const url=URL.createObjectURL(file);let image;
@@ -205,15 +229,15 @@ async function imageAsJpeg(file){
  }finally{URL.revokeObjectURL(url)}
 }
 $('uploadForm').addEventListener('submit',async e=>{
- e.preventDefault();if(!member)return;const files=[...$('photosInput').files];if(!files.length||files.length>12){status('uploadStatus','Scegli da 1 a 12 foto alla volta.','error');return}
+ e.preventDefault();if(!member)return;const files=[...pendingFiles];if(!files.length||files.length>12){status('uploadStatus','Scegli da 1 a 12 foto alla volta.','error');return}
  busy($('uploadBtn'),true);let count=0;try{
  const caption=$('caption').value.trim().slice(0,200);
  for(const file of files){status('uploadStatus','Caricamento '+(count+1)+' di '+files.length+'…');const blob=await imageAsJpeg(file);const id=crypto.randomUUID();const path=member.user_id+'/'+id+'.jpg';
  const upload=await buckets.upload(path,blob,{contentType:'image/jpeg',cacheControl:'300',upsert:false});if(upload.error)throw visibleError('Caricamento non riuscito.');
  const insert=await db.from('secret_album_photos').insert({id,uploader_id:member.user_id,object_key:path,caption});if(insert.error){await buckets.remove([path]);throw visibleError('Non è stato possibile salvare la fotina.')}count++;
  }
- cleanupPreviews();e.target.reset();$('uploadPanel').hidden=true;filter='all';document.querySelectorAll('[data-filter]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.filter==='all')));await refreshGallery();status('albumStatus',count===1?'Fotina caricata! Sarà una sorpresa.':count+' fotine caricate!','ok')
- }catch(e){status('uploadStatus',(count?count+' foto salvate. ':'')+errorMessage(e),'error');if(count){cleanupPreviews();$('photosInput').value='';await refreshGallery()}}finally{busy($('uploadBtn'),false)}
+ clearSelection();e.target.reset();$('uploadPanel').hidden=true;filter='all';document.querySelectorAll('[data-filter]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.filter==='all')));await refreshGallery();status('albumStatus',count===1?'Fotina caricata! Sarà una sorpresa.':count+' fotine caricate!','ok')
+ }catch(e){status('uploadStatus',(count?count+' foto salvate. ':'')+errorMessage(e),'error');if(count){pendingFiles=files.slice(count);renderSelection();await refreshGallery()}}finally{busy($('uploadBtn'),false)}
 });
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&member?.active_since)refreshGallery()});
 setInterval(()=>{if(!document.hidden&&member?.active_since)refreshGallery()},60000);
