@@ -26,7 +26,16 @@ h1{font-style:italic;margin-bottom:27px}
 .photos{display:flex;justify-content:center;align-items:center;gap:21px;padding:5px 13px 15px}
 .photos img{display:block;width:min(42%,175px);aspect-ratio:3/4;object-fit:cover;border:0;padding:0;box-shadow:3px 6px 12px #36101933;transform:rotate(-5deg)}
 .photos img+img{transform:rotate(5deg)}
-.action{text-align:center;margin-top:27px}
+.action{text-align:center;margin-top:31px}
+.door-trigger{position:relative;display:block;width:min(100%,330px);margin:0 auto;border:0;padding:0;background:transparent;overflow:hidden;isolation:isolate;box-shadow:3px 6px 16px #36101930;cursor:pointer;text-align:center;transition:box-shadow .25s,transform .25s}
+.door-trigger img{display:block;width:100%;height:auto;aspect-ratio:256/342;object-fit:contain;background:#ac8261}
+.door-trigger:not(:disabled):hover{transform:translateY(-2px);box-shadow:4px 9px 23px #36101945}
+.door-trigger:disabled{cursor:default}
+.door-sign{position:absolute;z-index:1;left:25.5%;top:24.6%;width:26.8%;padding:7px 2px;background:#fff2d6ee;color:#602d25;border:1px solid #a87b52;border-radius:2px;box-shadow:1px 3px 7px #30201a66;font:600 clamp(10px,3vw,12px)/1.22 Georgia,serif;letter-spacing:-.02em;transform:rotate(5deg);text-wrap:balance;transition:opacity .15s}
+.door-sign strong{display:block;font-size:1.04em;font-weight:700;margin-bottom:3px}
+.door-trigger.is-playing .door-sign{opacity:0;pointer-events:none}
+.door-status{min-height:1.5em;margin:8px 0 0;color:var(--muted);font:italic 14px Georgia,serif}
+.door-status:empty{display:none}
 .button{display:inline-flex;align-items:center;justify-content:center;gap:11px;background:var(--wine);color:var(--cream);padding:14px 29px;min-height:54px;border:1px solid var(--wine);box-shadow:inset 0 0 0 3px var(--wine),inset 0 0 0 4px #b6955f88;transition:transform .2s,background .2s;font-weight:400}
 .button{text-decoration:none}.album-teaser{margin-top:38px}.album-teaser p{font-size:22px;font-style:italic;color:var(--wine);margin-bottom:14px}.album-teaser a:focus-visible{outline:2px solid var(--wine);outline-offset:5px}.button:hover{transform:translateY(-2px);background:#762c3b}
 .button:active{transform:translateY(0)}
@@ -67,7 +76,13 @@ h1{font-style:italic;margin-bottom:27px}
 </div>
 <p class="signature">Con amore, Fabio. ♡</p>
 <div class="photos"><img src="assets/ricordo-cena.jpg" alt="Un nostro ricordo a cena"><img src="assets/ricordo-bosco.jpg" alt="Un nostro ricordo nel bosco"></div>
-<div class="action"><button class="button" type="button" id="openGift">Scopri il tuo regalo <span aria-hidden="true">♡</span></button></div>
+<div class="action">
+  <button class="door-trigger" type="button" id="openGift" aria-label="Apri la porta per svelare il regalo" aria-describedby="doorStatus">
+    <img id="doorImage" src="assets/apri-porta-ferma.png" width="256" height="342" alt="Una porta di legno davanti a te">
+    <span class="door-sign" aria-hidden="true"><strong>Apri la porta</strong>per svelare<br>il regalo ♡</span>
+  </button>
+  <p class="door-status" id="doorStatus" role="status" aria-live="polite"></p>
+</div>
 </section>
 <section class="page reveal" id="gift" aria-labelledby="gift-title" hidden>
 <span class="bow-large" aria-hidden="true"><svg viewBox="0 0 64 48"><use href="#bow"/></svg></span>
@@ -81,7 +96,45 @@ h1{font-style:italic;margin-bottom:27px}
 <script>
 const letter=document.querySelector('#letter'),gift=document.querySelector('#gift'),confetti=document.querySelector('#confetti'),openGift=document.querySelector('#openGift'),readAgain=document.querySelector('#readAgain');
 const colors=['#601e2d','#c47d86','#e5b3b0','#bc9567','#9c4656','#f5dac3'];
-let timer;
+let timer,doorTimer,doorObjectUrl,doorPlaying=false;
+const doorImage=document.querySelector('#doorImage'),doorStatus=document.querySelector('#doorStatus');
+const STILL_DOOR='assets/apri-porta-ferma.png',ANIMATED_DOOR='assets/apri-porta.gif',GIF_DURATION=6200;
+let doorGifPromise;
+function loadDoorGif(){
+  if(!doorGifPromise)doorGifPromise=fetch(ANIMATED_DOOR).then(response=>{if(!response.ok)throw Error('GIF non disponibile');return response.blob()}).catch(error=>{doorGifPromise=null;throw error});
+  return doorGifPromise;
+}
+// Load the GIF in the background. The image shown before the click stays static.
+loadDoorGif().catch(()=>{});
+async function playDoor(){
+  if(doorPlaying)return;
+  doorPlaying=true;
+  openGift.disabled=true;
+  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){reveal();return}
+  doorStatus.textContent='';
+  openGift.scrollIntoView({block:'center',behavior:'smooth'});
+  try{
+    const loadingStatus=setTimeout(()=>{doorStatus.textContent='Sto aprendo la porta…'},350);
+    let blob;
+    try{blob=await loadDoorGif()}finally{clearTimeout(loadingStatus)}
+    doorStatus.textContent='';
+    // New blob URL on every play: this resets the non-looping GIF to its first frame.
+    doorObjectUrl=URL.createObjectURL(blob);
+    await new Promise((resolve,reject)=>{
+      doorImage.addEventListener('load',resolve,{once:true});
+      doorImage.addEventListener('error',reject,{once:true});
+      doorImage.src=doorObjectUrl;
+    });
+    openGift.classList.add('is-playing');
+    doorTimer=setTimeout(reveal,GIF_DURATION+100);
+  }catch{
+    if(doorObjectUrl){URL.revokeObjectURL(doorObjectUrl);doorObjectUrl=null}
+    doorImage.src=STILL_DOOR;
+    doorPlaying=false;
+    openGift.disabled=false;
+    doorStatus.textContent='Non sono riuscito ad aprire la porta. Riprova.';
+  }
+}
 function bows(){
   clearTimeout(timer);
   confetti.replaceChildren();
@@ -110,13 +163,20 @@ function reveal(){
   bows();
 }
 function reset(){
+  clearTimeout(doorTimer);
   clearTimeout(timer);
+  doorImage.src=STILL_DOOR;
+  if(doorObjectUrl){URL.revokeObjectURL(doorObjectUrl);doorObjectUrl=null}
+  doorPlaying=false;
+  openGift.disabled=false;
+  openGift.classList.remove('is-playing');
+  doorStatus.textContent='';
   confetti.replaceChildren();
   gift.hidden=true;
   letter.hidden=false;
   window.scrollTo({top:0,behavior:'instant'});
 }
-openGift.addEventListener('click',reveal);
+openGift.addEventListener('click',playDoor);
 readAgain.addEventListener('click',reset);
 </script>
 </body>
