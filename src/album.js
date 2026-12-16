@@ -11,9 +11,10 @@ function readInvite(){return memoryInvite||stored(INVITE_KEY)}
 function readProfile(){return memoryProfile||stored(PROFILE_KEY)}
 function receiveInvite(){
  const token=new URLSearchParams(location.hash.slice(1)).get('album');
- if(token&&/^[A-Za-z0-9_-]{43}$/.test(token)){memoryInvite=token;remember(INVITE_KEY,token);history.replaceState(null,'',location.pathname+location.search)}
+ if(token&&/^[A-Za-z0-9_-]{43}$/.test(token)){memoryInvite=token;remember(INVITE_KEY,token);history.replaceState(null,'',location.pathname+location.search);return true}
+ return false;
 }
-receiveInvite();
+const receivedInvite=receiveInvite();
 const buckets=db.storage.from('secret-album');
 const date=v=>new Intl.DateTimeFormat('it-IT',{day:'numeric',month:'short',year:'numeric'}).format(new Date(v));
 function status(id,message='',type=''){const el=$(id);el.textContent=message;el.className='status'+(type?' '+type:'');}
@@ -170,7 +171,6 @@ $('uploadForm').addEventListener('submit',async e=>{
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&member?.active_since)refreshGallery()});
 setInterval(()=>{if(!document.hidden&&member?.active_since)refreshGallery()},60000);
 db.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT'&&!switching){resetView();screen(readInvite()?'login':'locked')}});
-const selected=readProfile();
-if(!readInvite())missingInvite();
-else if(Object.hasOwn(profiles,selected))enterProfile(selected,{reuse:true});
-else screen('login');
+function openSavedProfile(reuse){const selected=readProfile();if(!readInvite())missingInvite();else if(Object.hasOwn(profiles,selected))enterProfile(selected,{reuse});else screen('login')}
+window.addEventListener('hashchange',()=>{if(receiveInvite())openSavedProfile(false)});
+openSavedProfile(!receivedInvite);

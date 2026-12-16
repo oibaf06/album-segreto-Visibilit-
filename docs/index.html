@@ -88,17 +88,18 @@ h1{font-style:italic;margin-bottom:27px}
 <span class="bow-large" aria-hidden="true"><svg viewBox="0 0 64 48"><use href="#bow"/></svg></span>
 <h2 id="gift-title" tabindex="-1">Andiamo a fare un giretto a cavallo a Vienna!</h2>
 <figure class="final-photo"><img src="assets/sorpresa.jpg" alt="Una passeggiata nel bosco"><figcaption>Ci vediamo lì ❤️</figcaption></figure>
-<div class="album-teaser"><p>Ma non è finito qua.</p><a class="button" href="album.html?v=secret-link-1">Vai avanti</a></div>
+<div class="album-teaser"><p>Ma non è finito qua.</p><a class="button" href="album.html?v=secret-link-2">Vai avanti</a></div>
 <button type="button" class="quiet" id="readAgain">Rileggi la lettera</button>
 </section>
 </main>
 <div class="confetti" id="confetti" aria-hidden="true"></div>
 <script>
-(()=>{const token=new URLSearchParams(location.hash.slice(1)).get('album');if(token&&/^[A-Za-z0-9_-]{43}$/.test(token)){
+function receiveGiftInvite(){const token=new URLSearchParams(location.hash.slice(1)).get('album');if(token&&/^[A-Za-z0-9_-]{43}$/.test(token)){
  const albumLink=document.querySelector('.album-teaser a');
  try{localStorage.setItem('secret-album.invite.v1',token)}catch{albumLink.hash='album='+token}
  history.replaceState(null,'',location.pathname+location.search);
-}})();
+}}
+receiveGiftInvite();window.addEventListener('hashchange',receiveGiftInvite);
 const letter=document.querySelector('#letter'),gift=document.querySelector('#gift'),confetti=document.querySelector('#confetti'),openGift=document.querySelector('#openGift'),readAgain=document.querySelector('#readAgain');
 const colors=['#601e2d','#c47d86','#e5b3b0','#bc9567','#9c4656','#f5dac3'];
 let timer,doorTimer,doorObjectUrl,doorPlaying=false;
