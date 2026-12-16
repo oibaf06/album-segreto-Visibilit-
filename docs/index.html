@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#f3e5ce">
+<title>Per te, con amore.</title>
+<style>
+:root{--paper:#f0e2ca;--cream:#fff8ed;--wine:#601e2d;--ink:#463129;--muted:#805e52;--gold:#b6955f;--rose:#c47d86;--light:#e9b7b7}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;min-height:100svh;color:var(--ink);font:17px/1.65 Georgia,"Times New Roman",serif;background:radial-gradient(ellipse at 50% 20%,#fff5df77,transparent 70%),repeating-linear-gradient(95deg,#98703907 0 1px,transparent 1px 5px),var(--paper)}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--wine);outline-offset:5px}
+.shell{width:min(100%,720px);margin:auto;padding:20px 24px 32px;min-height:100svh;display:flex;flex-direction:column}
+.masthead{display:flex;justify-content:space-between;align-items:center;color:var(--wine);border-bottom:1px solid #b6955f88;padding-bottom:12px;font-style:italic}
+.masthead .heart{font-size:22px;line-height:1}
+.page{width:100%;margin:auto;max-width:530px;padding:34px 0;animation:arrive .65s ease both}
+[hidden]{display:none!important}
+h1,h2,p,figure{margin:0}
+h1,h2{color:var(--wine);font-weight:400;line-height:1.04;letter-spacing:-.043em;font-size:clamp(44px,9vw,67px)}
+h1{font-style:italic;margin-bottom:27px}
+.lettercopy p+p{margin-top:15px}
+.signature{color:var(--wine);text-align:right;font-size:23px;font-style:italic;margin:22px 0 28px}
+.photos{display:flex;justify-content:center;align-items:center;gap:21px;padding:5px 13px 15px}
+.photos img{display:block;width:min(42%,175px);aspect-ratio:3/4;object-fit:cover;border:0;padding:0;box-shadow:3px 6px 12px #36101933;transform:rotate(-5deg)}
+.photos img+img{transform:rotate(5deg)}
+.action{text-align:center;margin-top:27px}
+.button{display:inline-flex;align-items:center;justify-content:center;gap:11px;background:var(--wine);color:var(--cream);padding:14px 29px;min-height:54px;border:1px solid var(--wine);box-shadow:inset 0 0 0 3px var(--wine),inset 0 0 0 4px #b6955f88;transition:transform .2s,background .2s;font-weight:400}
+.button{text-decoration:none}.album-teaser{margin-top:38px}.album-teaser p{font-size:22px;font-style:italic;color:var(--wine);margin-bottom:14px}.album-teaser a:focus-visible{outline:2px solid var(--wine);outline-offset:5px}.button:hover{transform:translateY(-2px);background:#762c3b}
+.button:active{transform:translateY(0)}
+.reveal{text-align:center;padding:30px 0 48px;position:relative}
+.reveal h2{margin:13px 0 10px;font-size:clamp(38px,8.5vw,58px);text-wrap:balance}
+.reveal .subtitle{font-size:clamp(20px,5vw,25px);line-height:1.3;color:var(--wine);font-style:italic}
+.bow-large{display:block;margin:0 auto 22px;width:62px;height:40px;color:var(--wine);filter:drop-shadow(0 3px 1px #8e444422)}
+.bow-large svg{display:block;width:100%;height:100%;overflow:visible}
+.final-photo{width:min(92%,350px);margin:29px auto 0;transform:rotate(-3deg);animation:photoIn .85s .22s both}
+.final-photo img{width:100%;height:auto;max-height:56svh;display:block;object-fit:cover;box-shadow:4px 8px 18px #36101940}
+.final-photo figcaption{color:var(--wine);font-style:italic;font-size:20px;margin-top:15px}
+.quiet{margin-top:25px;border:0;background:transparent;color:var(--muted);font:italic 16px Georgia,serif;text-decoration:underline;text-underline-offset:4px;padding:12px}
+.confetti{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:10}
+.ribbon{position:absolute;top:-50px;left:var(--left);width:var(--size);height:calc(var(--size)*.76);color:var(--color);will-change:transform,opacity;animation:fall var(--time) var(--delay) cubic-bezier(.15,.55,.72,1) both}
+.ribbon svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(1px 1px 1px #5b213320)}
+@keyframes fall{0%{transform:translate3d(0,-10vh,0) rotate(0deg) scale(.8);opacity:0}10%{opacity:1}90%{opacity:1}100%{transform:translate3d(var(--drift),115vh,0) rotate(var(--spin)) scale(.9);opacity:0}}
+@keyframes arrive{from{opacity:0;transform:translateY(15px)}to{opacity:1;transform:translateY(0)}}
+@keyframes photoIn{from{transform:translateY(22px) rotate(5deg) scale(.94);opacity:0}to{transform:translateY(0) rotate(-3deg) scale(1);opacity:1}}
+@media(min-width:700px){.shell{padding-top:26px}.page{padding-top:42px;padding-bottom:42px}}
+@media(max-width:370px){.shell{padding:16px 21px 24px}.page{padding-top:24px}.photos{gap:15px}.lettercopy{font-size:16px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}.confetti{display:none}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs><symbol id="bow" viewBox="0 0 64 48"><path d="M29 22C20 11 7 3 3 9c-5 8 1 24 11 21 5-1 11-4 17-8ZM35 22C44 11 57 3 61 9c5 8-1 24-11 21-5-1-11-4-17-8Z" fill="currentColor"/><path d="M27 25c-1 8-7 14-13 22l10-4 4 5 5-21Zm10 0c1 8 7 14 13 22l-10-4-4 5-5-21Z" fill="currentColor" opacity=".82"/><rect x="28" y="17" width="8" height="12" rx="3" fill="currentColor" stroke="#fff4e8" stroke-opacity=".5" stroke-width="1"/></symbol></defs></svg>
+<main class="shell">
+
+<section class="page" id="letter" aria-labelledby="letter-title">
+<h1 id="letter-title">Buon compleanno,<br>amore mio.</h1>
+<div class="lettercopy">
+<p>Voglio dirti quanto sono fiero di te. È bellissimo vederti iniziare a raccogliere i frutti di tutto l’impegno che hai messo negli obiettivi che ti eri posta qualche anno fa.</p>
+<p>Sono fiero di quello che stai facendo, ma soprattutto della donna che sei.</p>
+<p>Spero che tu riesca a guardarti con lo stesso orgoglio con cui ti guardo io.</p>
+<p>Voglio anche ringraziarti, perché mi aiuti a migliorare e, soprattutto, mi aiuti a pensare. Mi stai facendo conoscere tante cose nuove, anche emozioni che non sapevo nemmeno di poter provare.</p>
+<p>So che era da tanto che desideravi fare questa cosa, quindi spero tanto che ti piaccia. Io non vedo l’ora di viverla insieme a te.</p>
+<p>E poi, questa è anche la prova che ogni tanto ti ascolto per davvero, quando mi racconti le cose che vorresti fare… chi l’avrebbe mai detto?</p>
+<p>Sono davvero grato di averti nella mia vita. Ti amo tanto, amore mio.</p>
+</div>
+<p class="signature">Con amore, Fabio. ♡</p>
+<div class="photos"><img src="assets/ricordo-cena.jpg" alt="Un nostro ricordo a cena"><img src="assets/ricordo-bosco.jpg" alt="Un nostro ricordo nel bosco"></div>
+<div class="action"><button class="button" type="button" id="openGift">Scopri il tuo regalo <span aria-hidden="true">♡</span></button></div>
+</section>
+<section class="page reveal" id="gift" aria-labelledby="gift-title" hidden>
+<span class="bow-large" aria-hidden="true"><svg viewBox="0 0 64 48"><use href="#bow"/></svg></span>
+<h2 id="gift-title" tabindex="-1">Andiamo a fare un giretto a cavallo a Vienna!</h2>
+<figure class="final-photo"><img src="assets/sorpresa.jpg" alt="Una passeggiata nel bosco"><figcaption>Ci vediamo lì ❤️</figcaption></figure>
+<div class="album-teaser"><p>Ma non è finito qua.</p><a class="button" href="album.html">Vai avanti</a></div>
+<button type="button" class="quiet" id="readAgain">Rileggi la lettera</button>
+</section>
+</main>
+<div class="confetti" id="confetti" aria-hidden="true"></div>
+<script>
+const letter=document.querySelector('#letter'),gift=document.querySelector('#gift'),confetti=document.querySelector('#confetti'),openGift=document.querySelector('#openGift'),readAgain=document.querySelector('#readAgain');
+const colors=['#601e2d','#c47d86','#e5b3b0','#bc9567','#9c4656','#f5dac3'];
+let timer;
+function bows(){
+  clearTimeout(timer);
+  confetti.replaceChildren();
+  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  for(let i=0;i<42;i++){
+    const ribbon=document.createElement('span');
+    ribbon.className='ribbon';
+    const size=18+Math.random()*22;
+    ribbon.style.setProperty('--left',Math.random()*100+'%');
+    ribbon.style.setProperty('--size',size+'px');
+    ribbon.style.setProperty('--color',colors[i%colors.length]);
+    ribbon.style.setProperty('--time',(2.6+Math.random()*1.7)+'s');
+    ribbon.style.setProperty('--delay',(Math.random()*.95)+'s');
+    ribbon.style.setProperty('--drift',(Math.random()*140-70)+'px');
+    ribbon.style.setProperty('--spin',(Math.random()*660-330)+'deg');
+    ribbon.innerHTML='<svg viewBox="0 0 64 48"><use href="#bow"/></svg>';
+    confetti.append(ribbon);
+  }
+  timer=setTimeout(()=>confetti.replaceChildren(),5500);
+}
+function reveal(){
+  letter.hidden=true;
+  gift.hidden=false;
+  window.scrollTo({top:0,behavior:'instant'});
+  document.querySelector('#gift-title').focus({preventScroll:true});
+  bows();
+}
+function reset(){
+  clearTimeout(timer);
+  confetti.replaceChildren();
+  gift.hidden=true;
+  letter.hidden=false;
+  window.scrollTo({top:0,behavior:'instant'});
+}
+openGift.addEventListener('click',reveal);
+readAgain.addEventListener('click',reset);
+</script>
+</body>
+</html>

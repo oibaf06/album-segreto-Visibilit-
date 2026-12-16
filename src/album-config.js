@@ -1,0 +1,1 @@
+export const config = {"url":"https://ilpybnvmzinmbbgsafbe.supabase.co","key":"sb_publishable_TMQUUtumma3aXIQzK1Sxiw_PxZGY-Uo","vapid":"BPqrbz6SHwrzBfOCoTzZjKfvLWLQ4YMpmU08R9x6wuaRYECEyPQKId_QzDQYnQXMdlQm5P33UmuTE33luGaYwVA"};

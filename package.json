@@ -1,0 +1,1 @@
+{"name":"per-te-con-amore","private":true,"version":"1.0.0","scripts":{"build":"esbuild src/album.js --bundle --minify --format=esm --outfile=docs/assets/album.js"},"dependencies":{"@simplewebauthn/browser":"13.3.0","@supabase/supabase-js":"2.105.0","esbuild":"0.25.12"}}
